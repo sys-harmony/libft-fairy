@@ -1,5 +1,17 @@
 #include "libft.h"
 
+static void	safe_lstdelone(t_list *lst, void (*del)(void*)) {
+	ft_lstdelone(lst, del);
+}
+
+static void	safe_lstclear(t_list **lst, void (*del)(void*)) {
+	ft_lstclear(lst, del);
+}
+
+static t_list	*safe_lstnew(void *content) {
+	return ft_lstnew(content);
+}
+
 static void *map_func(void *content) {
 	int	*new = malloc(sizeof(int));
 
@@ -25,7 +37,7 @@ static void leak_test_ft_lstdelone(void) {
 	t_list	*node;
 
 	*val = 42;
-	node = ft_lstnew(val);
+	node = safe_lstnew(val);
 	ft_lstdelone(node, del_content);
 }
 
@@ -38,9 +50,9 @@ static void leak_test_ft_lstclear(void) {
 	*v1 = 1;
 	*v2 = 2;
 	*v3 = 3;
-	n1 = ft_lstnew(v1);
-	n2 = ft_lstnew(v2);
-	n3 = ft_lstnew(v3);
+	n1 = safe_lstnew(v1);
+	n2 = safe_lstnew(v2);
+	n3 = safe_lstnew(v3);
 	n1->next = n2;
 	n2->next = n3;
 	ft_lstclear(&n1, del_content);
@@ -55,14 +67,14 @@ static void leak_test_ft_lstmap(void) {
 	*v1 = 1;
 	*v2 = 2;
 	*v3 = 3;
-	n1 = ft_lstnew(v1);
-	n2 = ft_lstnew(v2);
-	n3 = ft_lstnew(v3);
+	n1 = safe_lstnew(v1);
+	n2 = safe_lstnew(v2);
+	n3 = safe_lstnew(v3);
 	n1->next = n2;
 	n2->next = n3;
 	new_lst = ft_lstmap(n1, map_func, del_content);
-	ft_lstclear(&new_lst, del_content);
-	ft_lstclear(&n1, del_content);
+	safe_lstclear(&new_lst, del_content);
+	safe_lstclear(&n1, del_content);
 }
 
 int main(void) {
