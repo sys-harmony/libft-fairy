@@ -1,16 +1,4 @@
-#include "libft.h"
-
-static void	safe_lstdelone(t_list *lst, void (*del)(void*)) {
-	ft_lstdelone(lst, del);
-}
-
-static void	safe_lstclear(t_list **lst, void (*del)(void*)) {
-	ft_lstclear(lst, del);
-}
-
-static t_list	*safe_lstnew(void *content) {
-	return ft_lstnew(content);
-}
+#include "libft_fairy.h"
 
 static void *map_func(void *content) {
 	int	*new = malloc(sizeof(int));
