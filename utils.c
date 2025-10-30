@@ -1,51 +1,10 @@
 #include "libft_fairy.h"
-#include <stdio.h>
-#include <sys/wait.h>
 
 int	g_malloc_wrap_enabled = 0;
 int	g_malloc_zero = 0;
 int	g_malloc_count = 0;
 int	g_malloc_fail_at = 0;
 int	g_tests_failed = 0;
-
-int	forked_test(void (*test_func)(void)) {
-	pid_t	pid;
-	int		status;
-
-	fflush(stdout);
-	pid = fork();
-	if (pid == -1) {
-		perror("libft-fairy: fork failed");
-		exit(EXIT_FAILURE);
-	}
-	if (!pid) {
-		test_func();
-		exit(EXIT_SUCCESS);
-	}
-	waitpid(pid, &status, 0);
-	if (WIFSIGNALED(status))
-		return 1;
-	return 0;
-}
-
-int	all_tests_passed(const int *passed, const size_t num_tests) {
-	for (size_t i = 0; i < num_tests; i++) {
-		if (!passed[i])
-			return 0;
-	}
-	return 1;
-}
-
-void	print_test_results(char *function_name, const size_t num_tests, const char *tests[], const int passed[]) {
-	printf("\n========================================\n");
-	printf("%s\n", function_name);
-	printf("========================================\n");
-	for (size_t i = 0; i < num_tests; i++) {
-		printf("%s" RESET "  Test %s\n", passed[i] ? GREEN "[OK]" : RED "[KO]", tests[i]);
-		if (!passed[i])
-			g_tests_failed++;
-	}
-}
 
 void	*__wrap_malloc(size_t size) {
 	if (g_malloc_wrap_enabled && ++g_malloc_count == g_malloc_fail_at)
@@ -56,11 +15,68 @@ void	*__wrap_malloc(size_t size) {
 	return __real_malloc(size);
 }
 
-void	safe_free_arr(char **arr) {
-	if (arr) {
-		for (int i = 0; arr[i]; i++)
-			free(arr[i]);
-		free(arr);
+int	all_tests_passed(const int *passed, const size_t num_tests) {
+	for (size_t i = 0; i < num_tests; i++) {
+		if (!passed[i])
+			return 0;
+	}
+	return 1;
+}
+
+void	del_func_dummy(void *content) {
+	(void)content;
+}
+
+static t_list	*safe_lstlast(t_list *lst) {
+	return ft_lstlast(lst);
+}
+
+void	*map_func_dynamic_content(void *content) {
+	int	*new = malloc(sizeof(int));
+
+	if (!new)
+		return NULL;
+	*new = *(int *)content * 2;
+	return new;
+}
+
+void	safe_free_arr(char ***arr) {
+	if (*arr) {
+		for (int i = 0; (*arr)[i]; i++) {
+			free((*arr)[i]);
+			(*arr)[i] = NULL;
+		}
+		free(*arr);
+		*arr = NULL;
+	}
+}
+
+void	safe_lstadd_back(t_list **lst, t_list *new) {
+	ft_lstadd_back(lst, new);
+}
+
+void	safe_lstdelone(t_list *lst, void (*del)(void*)) {
+	ft_lstdelone(lst, del);
+}
+
+void	safe_lstclear(t_list **lst, void (*del)(void*)) {
+	ft_lstclear(lst, del);
+}
+
+t_list	*safe_lstnew(void *content) {
+	return ft_lstnew(content);
+}
+
+#include <stdio.h>
+
+void	print_test_results(char *function_name, const size_t num_tests, const char *tests[], const int passed[]) {
+	printf("\n========================================\n");
+	printf("%s\n", function_name);
+	printf("========================================\n");
+	for (size_t i = 0; i < num_tests; i++) {
+		printf("%s" RESET "  Test %s\n", passed[i] ? GREEN "[OK]" : RED "[KO]", tests[i]);
+		if (!passed[i])
+			g_tests_failed++;
 	}
 }
 
@@ -91,35 +107,24 @@ t_list *create_test_list(int c1, int c2, int c3)
 	return n1;
 }
 
-void	*map_func_dynamic_content(void *content) {
-	int	*new = malloc(sizeof(int));
+#include <sys/wait.h>
 
-	if (!new)
-		return NULL;
-	*new = *(int *)content * 2;
-	return new;
-}
+int	forked_test(void (*test_func)(void)) {
+	pid_t	pid;
+	int		status;
 
-void	del_func_dummy(void *content) {
-	(void)content;
-}
-
-t_list	*safe_lstnew(void *content) {
-	return ft_lstnew(content);
-}
-
-static t_list	*safe_lstlast(t_list *lst) {
-	return ft_lstlast(lst);
-}
-
-void	safe_lstadd_back(t_list **lst, t_list *new) {
-	ft_lstadd_back(lst, new);
-}
-
-void	safe_lstdelone(t_list *lst, void (*del)(void*)) {
-	ft_lstdelone(lst, del);
-}
-
-void	safe_lstclear(t_list **lst, void (*del)(void*)) {
-	ft_lstclear(lst, del);
+	fflush(stdout);
+	pid = fork();
+	if (pid == -1) {
+		perror("libft-fairy: fork failed");
+		exit(EXIT_FAILURE);
+	}
+	if (!pid) {
+		test_func();
+		exit(EXIT_SUCCESS);
+	}
+	waitpid(pid, &status, 0);
+	if (WIFSIGNALED(status))
+		return 1;
+	return 0;
 }
