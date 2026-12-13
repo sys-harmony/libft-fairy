@@ -48,15 +48,18 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 [KO] each malloc failing in turn: NULL, no crash
      ↳ ft_split("  Hello World  42 ", ' ') returned 0x29e7c4f0 when malloc #2 failed, expected NULL
 
-── valgrind · leak_tests ─────────────────────
-     Invalid free() / delete / delete[] / realloc()
-        at 0x484B27F: free (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-        by 0x401CEF: free_split (leak_tests.c:15)
-      Address 0x4a9f370 is 0 bytes inside a block of size 6 free'd
-        at 0x484B27F: free (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-        by 0x404086: ft_free (ft_split.c:22)
-        by 0x40400D: ft_fill_strs (ft_split.c:61)
-     …
+── valgrind · 2 issues in 1 of 3 runs ────────
+[KO] Invalid read of size 8
+     ↳ seen in the tester (free_split), on memory your code handled
+       0 bytes inside a block of size 40 free'd by free_tab (ft_split.c:25)
+       in leak_tests
+       tests: free_split
+[KO] Invalid free() / delete / delete[] / realloc()
+     ↳ seen in the tester (free_split), on memory your code handled
+       0 bytes inside a block of size 40 free'd by free_tab (ft_split.c:25)
+       in leak_tests
+       tests: free_split
+     full reports: libft-fairy/valgrind.log
 
 🧹 Cleanup .............................. Done
 
@@ -67,7 +70,9 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 ✘ Tests · 3/69 tests failed · 1.90s
 ```
 
-Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal, a timeout, or the Valgrind report, which points to your file and line.
+Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal or a timeout.
+
+Valgrind's findings come summed up, once per issue however many runs and tests hit it: what it is (a leak, an invalid read...), the line of your code where it starts, its callers there, and the runs and tests that showed it. The full reports are kept in `libft-fairy/valgrind.log`; `-v` prints them.
 
 ## ⚖️ Failures and warnings
 
