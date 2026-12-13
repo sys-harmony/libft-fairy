@@ -9,6 +9,7 @@
   <img alt="C" src="https://img.shields.io/badge/engine-C-a21caf?style=flat-square&labelColor=0d1117&logo=c&logoColor=white">
   <img alt="Valgrind" src="https://img.shields.io/badge/memcheck-Valgrind-a21caf?style=flat-square&labelColor=0d1117">
   <img alt="runtime ~3 s" src="https://img.shields.io/badge/runtime-~3_s-a21caf?style=flat-square&labelColor=0d1117">
+  <img alt="license MIT" src="https://img.shields.io/badge/license-MIT-a21caf?style=flat-square&labelColor=0d1117">
 </p>
 
 <p align="center"><sub>Parallel fork-per-test runner in C and Bash · fault injection through <code>--wrap</code> · one engine shared by three testers</sub></p>
@@ -145,6 +146,7 @@ Linux with `bash` 4.4+, `cc`, `make`, `nm`, `valgrind`, `norminette`, `perl` and
 ```
 libft-fairy/
 ├── assets/banner.svg    # this page's banner
+├── LICENSE              # MIT
 ├── run.sh               # the steps; its "fairy core" is shared by the trio
 ├── utils.c              # malloc wrapper, allocation sizes, helpers; the C fairy core
 ├── libft_fairy.h        # EXPECT, EACH_MALLOC_FAILING, EACH_FAILING
@@ -156,4 +158,4 @@ libft-fairy/
 
 ## 💖 Credits
 
-Created with ✨ by **sys-harmony**. Special thanks to the 42 community for feedback and suggestions.
+Created with ✨ by **sys-harmony**. Special thanks to the 42 community for feedback and suggestions. Released under the [MIT License](LICENSE).
