@@ -81,7 +81,7 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 ║            OH NO... YOU FAILED!            ║
 ╚════════════════════════════════════════════╝
 
-✘ Tests · 3/69 tests failed · 1.90s
+✘ Tests · 2/66 tests and 1/3 Valgrind runs failed · 1.90s
 ```
 
 Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal or a timeout.
