@@ -87,7 +87,7 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 ║            OH NO... YOU FAILED!            ║
 ╚════════════════════════════════════════════╝
 
-✘ Tests · 2/66 tests and 1/3 Valgrind runs failed · 1.90s
+✘ Tests · 2/67 tests and 1/3 Valgrind runs failed · 3.12s
 ```
 
 Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal or a timeout. Tests are built with `-g`: what follows points to your file and line.
@@ -171,6 +171,8 @@ libft-fairy/
 └── selftest/            # a reference project, the bugs it must catch
 ```
 
+Adding a test: write a function of `EXPECT()` checks and add it to its group's table.
+
 ## 💖 Credits
 
-Created with ✨ by **sys-harmony**. Special thanks to the 42 community for feedback and suggestions. Released under the [MIT License](LICENSE).
+Created with ✨ by **sys-harmony**. Issues and new edge cases are welcome. Released under the [MIT License](LICENSE).
