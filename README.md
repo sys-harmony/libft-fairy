@@ -32,7 +32,7 @@ git clone https://github.com/sys-harmony/libft-fairy.git
 ./libft-fairy/run.sh --log    # failing tests here, every test in libft-fairy/trace.log
 ```
 
-The exit status is `0` when everything passed (warnings included), `1` otherwise, so it fits in a script or a CI. Colors show on a terminal only, and never with `NO_COLOR` set: redirected to a file, the output is plain text.
+The exit status is `0` when everything passed (warnings included), `1` otherwise, and `2` when the tester cannot run (a missing tool, an unknown option), so it fits in a script or a CI. Colors show on a terminal only, and never with `NO_COLOR` set: redirected to a file, the output is plain text.
 
 `--log` writes a trace to `libft-fairy/trace.log`, or elsewhere with `--log=FILE`: what `-v` shows, without colors, under the date, the commits of the tester and of your project, the system, and the versions of `cc`, `valgrind` and `norminette`. One file to keep from a CI run or to show in an evaluation.
 
@@ -111,7 +111,7 @@ Other warnings:
 - a public `ft_` function that is not in the subject: `static`, if it is a helper
 - a README that does not look like the subject's description, project files git does not track, or deleted but still committed
 - outside git, a `.c` with an active `main()` that the build does not use (a local test): left out of the checks, and named; a `main()` in a comment does not count, one left in a built source stays graded
-- `norminette` or `valgrind` missing: that check did not run (the tester gives the command that installs norminette)
+- `norminette` or `valgrind` missing: that check did not run, and the tester gives the command that installs it
 
 ## 🧪 What is checked
 
@@ -150,7 +150,7 @@ The tester is tested too. `selftest/project/` holds a reference project that mus
 
 ## 📋 Requirements
 
-Linux with `bash` 4.4+, `cc`, `make`, `nm`, `valgrind`, `norminette` (`pipx install norminette`), `perl` and coreutils.
+Linux with `bash` 4.4+, `cc`, `make`, `nm`, `valgrind`, `norminette` (`pipx install norminette`), `perl` and coreutils. A missing tool stops the run with the package that provides it; `valgrind` and `norminette` only skip their check.
 
 ## 📁 Structure
 
