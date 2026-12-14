@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sys-harmony/libft-fairy/actions/workflows/selftest.yml"><img alt="selftest" src="https://img.shields.io/github/actions/workflow/status/sys-harmony/libft-fairy/selftest.yml?branch=main&style=flat-square&label=selftest&labelColor=0d1117"></a>
   <img alt="42 subject v19.3" src="https://img.shields.io/badge/42_subject-v19.3-a21caf?style=flat-square&labelColor=0d1117">
   <img alt="Linux" src="https://img.shields.io/badge/platform-Linux-a21caf?style=flat-square&labelColor=0d1117&logo=linux&logoColor=white">
   <img alt="Bash 4.4+" src="https://img.shields.io/badge/Bash-4.4%2B-a21caf?style=flat-square&labelColor=0d1117&logo=gnubash&logoColor=white">
@@ -140,6 +141,10 @@ Other warnings:
 - `-Wl,--wrap=malloc` routes every `malloc` of the library through the tester, which records the sizes and can make the n-th one fail.
 - The sources `make` compiles are built again with `-g` for the tests, in parallel, so that reports point to their lines; the test binaries run in parallel too, norminette from the start. The clean rules are tried in a copy of the project, beside the other steps. A test file that does not link names the functions it misses, and the others still run.
 
+## ✅ Self-test
+
+The tester is tested too. `selftest/project/` holds a reference project that must pass without a warning, `selftest/bugs/` one patch per bug the tester must catch, each with the lines it must report. `selftest/selftest.sh` runs the tester on all of them, as cloned in a project; GitHub Actions does it on every push and pull request, on Ubuntu 22.04 as on 42's machines and on the latest Ubuntu, and keeps the traces.
+
 ## 📋 Requirements
 
 Linux with `bash` 4.4+, `cc`, `make`, `nm`, `valgrind`, `norminette` (`pipx install norminette`), `perl` and coreutils.
@@ -148,6 +153,7 @@ Linux with `bash` 4.4+, `cc`, `make`, `nm`, `valgrind`, `norminette` (`pipx inst
 
 ```
 libft-fairy/
+├── .github/workflows/   # the self-test, on every push
 ├── assets/banner.svg    # this page's banner
 ├── LICENSE              # MIT
 ├── run.sh               # the steps; its "fairy core" is shared by the trio
@@ -156,7 +162,8 @@ libft-fairy/
 ├── basic_tests.c        # Part 1 and 2
 ├── basic_tests_lists.c  # Part 3
 ├── leak_tests.c         # Part 1 and 2 under Valgrind
-└── leak_tests_lists.c   # Part 3 under Valgrind
+├── leak_tests_lists.c   # Part 3 under Valgrind
+└── selftest/            # a reference project, the bugs it must catch
 ```
 
 ## 💖 Credits
