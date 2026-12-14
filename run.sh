@@ -371,6 +371,31 @@ emitted() {
     [[ $1 =~ ^(memset|memcpy|memmove|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_)$ ]] && ! grep -qw -- "$1" "$TMP/code"
 }
 
+# ---- AddressSanitizer --------------------------------------------------------
+# In the functional tests it catches overflows and uses after free where they
+# happen, crash or not. Leaks stay Valgrind's: it cannot run a sanitized
+# binary. asan_start tries ASan in the background; asan_ready sets ASAN to its
+# flags, or empty, with a warning once, when it does not work here.
+ASAN_FLAGS="-fsanitize=address -fno-omit-frame-pointer"
+export ASAN_OPTIONS=detect_leaks=0:allocator_may_return_null=1
+asan_start() {
+    printf 'int main(void) { return 0; }\n' > "$TMP/probe.c"
+    job asan sh -c "cc $ASAN_FLAGS '$TMP/probe.c' -o '$TMP/probe' && timeout 10 '$TMP/probe'"
+}
+asan_ready() {
+    await asan
+    ASAN=$ASAN_FLAGS
+    [[ $(rc asan) -eq 0 ]] && return
+    ASAN=""
+    [[ -n ${ASAN_SAID:-} ]] && return
+    ASAN_SAID=1
+    step 🧯 AddressSanitizer
+    warn; say "does not work here: memory errors are caught only when they crash"
+    head -n 1 "$TMP/asan.log" | cut -c 1-100 | quote
+    # built but stopped: older ASan versions fail on kernels with more ASLR entropy
+    [[ -x $TMP/probe ]] && say "if the kernel is recent: sudo sysctl vm.mmap_rnd_bits=28"
+}
+
 # ---- test runs ---------------------------------------------------------------
 # died <status>: why a run under timeout ended badly
 died() {
@@ -849,6 +874,7 @@ FUNCTIONS=$(grep -oE 'ft_[a-z_]+\(' <<< "$PROTOTYPES" | tr -d '(')
 banner LIBFT-FAIRY
 require cc make ar nm tar timeout
 norm_start
+asan_start
 
 # Makefile, libft.h and ft_*.c, all at the root, no unused file, and what make
 # compiles committed (MADE: the sources make compiles, tracked or not)
@@ -942,21 +968,38 @@ elif [[ ${#extras[@]} -gt 0 ]]; then warn
 else ok; fi
 for e in "${extras[@]}"; do say "$e"; done
 
-# The sources make compiles, again with -g, so that Valgrind reports point to
-# their lines (libft.a if that fails), then every test file; all in parallel
+# compile_again <dir> [flags...]: the sources make compiles, compiled again
+# with -g into $TMP/<dir>, in parallel
+compile_again() {
+    local dir=$1 src
+    shift
+    mkdir "$TMP/$dir"
+    for src in $MADE; do job "$dir$src" cc -g "$@" -I. -c "$src" -o "$TMP/$dir/${src%.c}.o"; done
+}
+
+# objects <array> <dir>: fills array with those objects, or with libft.a if
+# one did not compile
+objects() {
+    local -n objs_=$1
+    local src
+    objs_=(-L. -lft)
+    for src in $MADE; do await "$2$src"; [[ $(rc "$2$src") -eq 0 ]] || return; done
+    [[ -z $MADE ]] || objs_=("$TMP/$2"/*.o)
+}
+
+# Valgrind runs the leak tests built with -g, so that its reports point to
+# the lines of the sources; the other tests run with ASan, when it works
+asan_ready
 step 🔨 "Test build"
-mkdir "$TMP/obj"
-LIB=(-L. -lft)
-if [[ -n $MADE ]]; then
-    for src in $MADE; do job "g_$src" cc -g -I. -c "$src" -o "$TMP/obj/${src%.c}.o"; done
-    await $(sed 's/^/g_/' <<< "$MADE")
-    LIB=("$TMP"/obj/*.o)
-    for src in $MADE; do [[ $(rc "g_$src") -eq 0 ]] || LIB=(-L. -lft); done
-fi
+compile_again obj
+[[ -n $ASAN ]] && compile_again asan_obj $ASAN
+objects LIB obj
+if [[ -n $ASAN ]]; then objects ASAN_LIB asan_obj; else ASAN_LIB=("${LIB[@]}"); fi
 TESTS="basic_tests basic_tests_lists leak_tests leak_tests_lists"
 for t in $TESTS; do
-    job "cc_$t" cc -g -Wall -Wextra -Wno-missing-field-initializers -I. -no-pie \
-        "$TESTER/$t.c" "$TESTER/utils.c" "${LIB[@]}" -o "$TMP/$t" -Wl,--wrap=malloc
+    if [[ $t == basic_* ]]; then flags=$ASAN lib=("${ASAN_LIB[@]}"); else flags="" lib=("${LIB[@]}"); fi
+    job "cc_$t" cc -g $flags -Wall -Wextra -Wno-missing-field-initializers -I. -no-pie \
+        "$TESTER/$t.c" "$TESTER/utils.c" "${lib[@]}" -o "$TMP/$t" -Wl,--wrap=malloc
 done
 # A test file that does not link (a missing function) fails the step, the
 # others still run
