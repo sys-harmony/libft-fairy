@@ -3,20 +3,23 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sys-harmony/libft-fairy/actions/workflows/selftest.yml"><img alt="selftest" src="https://img.shields.io/github/actions/workflow/status/sys-harmony/libft-fairy/selftest.yml?branch=main&style=flat-square&label=selftest&labelColor=0d1117"></a>
   <img alt="42 subject v19.3" src="https://img.shields.io/badge/42_subject-v19.3-a21caf?style=flat-square&labelColor=0d1117">
   <img alt="Linux" src="https://img.shields.io/badge/platform-Linux-a21caf?style=flat-square&labelColor=0d1117&logo=linux&logoColor=white">
   <img alt="Bash 4.4+" src="https://img.shields.io/badge/Bash-4.4%2B-a21caf?style=flat-square&labelColor=0d1117&logo=gnubash&logoColor=white">
   <img alt="C" src="https://img.shields.io/badge/engine-C-a21caf?style=flat-square&labelColor=0d1117&logo=c&logoColor=white">
-  <img alt="Valgrind" src="https://img.shields.io/badge/memcheck-Valgrind-a21caf?style=flat-square&labelColor=0d1117">
+  <img alt="AddressSanitizer and Valgrind" src="https://img.shields.io/badge/memcheck-ASan_%2B_Valgrind-a21caf?style=flat-square&labelColor=0d1117">
   <img alt="runtime ~3 s" src="https://img.shields.io/badge/runtime-~3_s-a21caf?style=flat-square&labelColor=0d1117">
   <img alt="license MIT" src="https://img.shields.io/badge/license-MIT-a21caf?style=flat-square&labelColor=0d1117">
 </p>
 
 <p align="center"><sub>Parallel fork-per-test runner in C and Bash · fault injection through <code>--wrap</code> · one engine shared by three testers</sub></p>
 
-A tester for 42's **libft** (subject v19.3, where the linked lists are mandatory). Every function swept against the libc (or a BSD reference where glibc has none), allocation sizes checked, each `malloc` failing in turn, Valgrind, plus every check the subject asks for, in about 3 seconds.
+A tester for 42's **libft** (subject v19.3, where the linked lists are mandatory). Every function swept against the libc (or a BSD reference where glibc has none), allocation sizes checked, each `malloc` failing in turn, AddressSanitizer and Valgrind, plus every check the subject asks for, in about 3 seconds.
 
 Part of a trio with [printf-fairy](https://github.com/sys-harmony/printf-fairy) and [gnl-fairy](https://github.com/sys-harmony/gnl-fairy): same display, same verdicts, same engine.
+
+**Under the hood:** a Bash driver checks the subject's rules while the test binaries build in parallel, then runs them on every core. Each test forks into its own process with a timeout, `-Wl,--wrap` makes `malloc` fail on demand, and AddressSanitizer and Valgrind reports come down to the faulty line of your code. One engine for the three testers, itself tested on every push against a reference project and known bugs.
 
 ## 🚀 Usage
 
@@ -26,9 +29,12 @@ Clone it inside your libft repository, then run it:
 git clone https://github.com/sys-harmony/libft-fairy.git
 ./libft-fairy/run.sh          # failing tests only
 ./libft-fairy/run.sh -v       # every test
+./libft-fairy/run.sh --log    # failing tests here, every test in libft-fairy/trace.log
 ```
 
-The exit status is `0` when everything passed (warnings included), `1` otherwise, so it fits in a script or a CI.
+The exit status is `0` when everything passed (warnings included), `1` otherwise, and `2` when the tester cannot run (a missing tool, an unknown option), so it fits in a script or a CI. Colors show on a terminal only, and never with `NO_COLOR` set: redirected to a file, the output is plain text.
+
+`--log` writes a trace to `libft-fairy/trace.log`, or elsewhere with `--log=FILE`: what `-v` shows, without colors, under the date, the commits of the tester and of your project, the system, and the versions of `cc`, `valgrind` and `norminette`. One file to keep from a CI run or to show in an evaluation.
 
 ## 📊 Output
 
@@ -81,12 +87,14 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 ║            OH NO... YOU FAILED!            ║
 ╚════════════════════════════════════════════╝
 
-✘ Tests · 3/69 tests failed · 1.90s
+✘ Tests · 2/67 tests and 1/3 Valgrind runs failed · 3.12s
 ```
 
-Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal or a timeout.
+Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal or a timeout. Tests are built with `-g`: what follows points to your file and line.
 
-Valgrind's findings come summed up, once per issue however many runs and tests hit it: what it is (a leak, an invalid read...), the line of your code where it starts, its callers there, and the runs and tests that showed it. At most five issues show, all of them with `-v`. The full reports are kept in `libft-fairy/valgrind.log`, never printed: `-v` adds the tests that passed, not thousands of lines.
+- An AddressSanitizer report comes in three lines: the error, the line of your code where it happens and its caller, and the memory involved: where the block was allocated or freed, or the variable overrun. A test that hits the same error as the one above says so in one line: one bug often fails many tests.
+- Valgrind's findings come summed up, once per issue however many runs and tests hit it: what it is (a leak, an invalid read...), the line of your code where it starts, its callers there, and the runs and tests that showed it. At most five issues show, all of them with `-v`.
+- The full reports are kept in `libft-fairy/sanitizer.log` and `libft-fairy/valgrind.log`, never printed: `-v` adds the tests that passed, not thousands of lines.
 
 ## ⚖️ Failures and warnings
 
@@ -105,7 +113,7 @@ Other warnings:
 - a public `ft_` function that is not in the subject: `static`, if it is a helper
 - a README that does not look like the subject's description, project files git does not track, or deleted but still committed
 - outside git, a `.c` with an active `main()` that the build does not use (a local test): left out of the checks, and named; a `main()` in a comment does not count, one left in a built source stays graded
-- `norminette` or `valgrind` missing: that check did not run
+- `norminette` or `valgrind` missing, or AddressSanitizer not working: that check did not run, and the tester says how to install or fix it
 
 ## 🧪 What is checked
 
@@ -135,16 +143,22 @@ Other warnings:
 
 - Every test runs in its own process with a timeout: a crash or an infinite loop fails that test only, and the remaining timeouts shrink to 1 second. A test on undefined behaviour catches the crash itself.
 - `-Wl,--wrap=malloc` routes every `malloc` of the library through the tester, which records the sizes and can make the n-th one fail.
-- The sources `make` compiles are built again with `-g` for the tests, in parallel, so that reports point to their lines; the test binaries run in parallel too, norminette from the start. The clean rules are tried in a copy of the project, beside the other steps. A test file that does not link names the functions it misses, and the others still run.
+- The sources `make` compiles are built again twice, in parallel: with AddressSanitizer for the functional tests, with `-g` alone for the leak tests under Valgrind. ASan, compiled in, is fast enough for every test and catches overflows even without a crash, on the stack too; Valgrind, 20 to 50 times slower, catches leaks and uninitialised values. The test binaries run in parallel too, norminette from the start. The clean rules are tried in a copy of the project, beside the other steps. A test file that does not link names the functions it misses, and the others still run.
+- The test binaries print every test and tag the lines only `-v` shows: one run gives the terminal its view, and the trace of `--log` the full one.
+
+## ✅ Self-test
+
+The tester is tested too. `selftest/project/` holds a reference project that must pass without a warning, `selftest/bugs/` one patch per bug the tester must catch, each with the lines it must report. `selftest/selftest.sh` runs the tester on all of them, as cloned in a project; GitHub Actions does it on every push and pull request, on Ubuntu 22.04 with `mawk` as on 42's machines and on the latest Ubuntu with `gawk`, and keeps the traces.
 
 ## 📋 Requirements
 
-Linux with `bash` 4.4+, `cc`, `make`, `nm`, `valgrind`, `norminette`, `perl` and coreutils.
+Linux with `bash` 4.4+, `cc` (AddressSanitizer used when available), `make`, `nm`, `valgrind`, `norminette` (`pipx install norminette`), `perl` and coreutils. A missing tool stops the run with the package that provides it; `valgrind` and `norminette` only skip their check.
 
 ## 📁 Structure
 
 ```
 libft-fairy/
+├── .github/workflows/   # the self-test, on every push
 ├── assets/banner.svg    # this page's banner
 ├── LICENSE              # MIT
 ├── run.sh               # the steps; its "fairy core" is shared by the trio
@@ -153,9 +167,12 @@ libft-fairy/
 ├── basic_tests.c        # Part 1 and 2
 ├── basic_tests_lists.c  # Part 3
 ├── leak_tests.c         # Part 1 and 2 under Valgrind
-└── leak_tests_lists.c   # Part 3 under Valgrind
+├── leak_tests_lists.c   # Part 3 under Valgrind
+└── selftest/            # a reference project, the bugs it must catch
 ```
+
+Adding a test: write a function of `EXPECT()` checks and add it to its group's table.
 
 ## 💖 Credits
 
-Created with ✨ by **sys-harmony**. Special thanks to the 42 community for feedback and suggestions. Released under the [MIT License](LICENSE).
+Created with ✨ by **sys-harmony**. Issues and new edge cases are welcome. Released under the [MIT License](LICENSE).
