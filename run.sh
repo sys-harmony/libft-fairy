@@ -707,7 +707,52 @@ NAME=libft.a
 VG_LEAKS=all            # no static state in a libft: any memory left is a leak
 clean_project() { make fclean > /dev/null 2>&1; }
 
-# ---- clean rules: identical in libft-fairy and printf-fairy ------------------
+# ---- make: identical in libft-fairy and printf-fairy -------------------------
+# rule <regex>: the Makefile has a rule for a target that matches
+rule() { grep -qE "^([^#:=]+[[:space:]])?($1)([[:space:]][^#:=]*)?[[:space:]]*:([^=]|$)" Makefile; }
+
+# makefile_issues: what the subjects ask of the Makefile, read in it and in
+# what make really runs (CMDS, from make -nB, variables expanded), added to
+# issues; sets COMPILES, the compile commands
+makefile_issues() {
+    local r flag
+    rule '\$[({]NAME[)}]|'"${NAME//./\\.}" || issues+=("no \$(NAME) rule")
+    for r in all clean fclean re; do rule "$r" || issues+=("no '$r' rule"); done
+    # $(wildcard) and $(shell) count only when they list .c files: a progress
+    # bar may well use them
+    grep -vE '^\s*#' Makefile | grep -qE '\$\((wildcard|shell)\b.*\.c\b|^[^#[:space:]][^#]*=[^#]*\*\.c' \
+        && issues+=("sources listed with a wildcard: name each file")
+    COMPILES=$(grep -E '(^|\s)-c(\s|$)' <<< "$CMDS")
+    if [[ -z $COMPILES ]]; then
+        issues+=("make -n shows no compilation")
+    else
+        grep -vqE '(^|[;&|/[:space:]])cc\s' <<< "$COMPILES" && issues+=("sources not compiled with cc")
+        for flag in -Wall -Wextra -Werror; do
+            grep -vq -- "$flag" <<< "$COMPILES" && issues+=("sources compiled without $flag")
+        done
+    fi
+    grep -qE '(^|[;&|/[:space:]])libtool\s' <<< "$CMDS" && issues+=("libtool is forbidden")
+    grep -qE '(^|[;&|/[:space:]])ar\s' <<< "$CMDS" || issues+=("$NAME not created with ar")
+}
+
+# build <label> [goal]: a build from scratch (in parallel; sequential if that
+# fails, as some valid Makefiles do not support -j), then the same goal
+# again, which must not relink
+build() {
+    local stamp
+    step 📦 "$1"
+    make fclean > /dev/null 2>&1
+    if ! { make -j"$JOBS" ${2:-} > /dev/null 2>&1 && [[ -f $NAME ]]; } \
+        && ! { make fclean > /dev/null 2>&1; make ${2:-} > "$TMP/make.log" 2>&1 && [[ -f $NAME ]]; }; then
+        fail; tail -n 15 "$TMP/make.log" | quote
+        [[ -f $NAME ]] || say "'make${2:+ $2}' did not create $NAME at the root"
+        exit 1
+    fi
+    stamp=$(stat -c %y "$NAME")
+    make ${2:-} > /dev/null 2>&1
+    if [[ $(stat -c %y "$NAME") == "$stamp" ]]; then ok; else fail; say "relinks: a second 'make${2:+ $2}' rebuilds $NAME"; fi
+}
+
 # leftovers: the objects and libraries a build leaves in the project, one per
 # line; few: the first four, and how many there are
 leftovers() {
@@ -753,6 +798,7 @@ check_clean_rules() {
     else ok; fi
     for line in "${notes[@]}"; do say "$line"; done
 }
+# ---- end of make -------------------------------------------------------------
 
 PROTOTYPES='int ft_isalpha(int c);
 int ft_isdigit(int c);
@@ -845,44 +891,13 @@ if ! cc -fsyntax-only -I. "$TMP/prototypes.c" 2> "$TMP/proto.err"; then
 fi
 verdict "${issues[@]}"
 
-# Rules and flags as make really runs them (make -n), variables expanded
 step 🔧 Makefile
-rule() { grep -qE "^([^#:=]+[[:space:]])?($1)([[:space:]][^#:=]*)?[[:space:]]*:([^=]|$)" Makefile; }
 issues=()
-rule '\$[({]NAME[)}]|libft\.a' || issues+=("no \$(NAME) rule")
-for r in all clean fclean re; do rule "$r" || issues+=("no '$r' rule"); done
-# $(wildcard) and $(shell) count only when they list .c files: a progress bar
-# may well use them
-grep -vE '^\s*#' Makefile | grep -qE '\$\((wildcard|shell)\b.*\.c\b|^[^#[:space:]][^#]*=[^#]*\*\.c' \
-    && issues+=("sources listed with a wildcard: name each file")
-COMPILES=$(grep -E '(^|\s)-c(\s|$)' <<< "$CMDS")
-if [[ -z $COMPILES ]]; then
-    issues+=("make -n shows no compilation")
-else
-    grep -vqE '(^|[;&|/[:space:]])cc\s' <<< "$COMPILES" && issues+=("sources not compiled with cc")
-    for flag in -Wall -Wextra -Werror; do
-        grep -vq -- "$flag" <<< "$COMPILES" && issues+=("sources compiled without $flag")
-    done
-    grep -q -- '-std=c99' <<< "$COMPILES" && issues+=("-std=c99 is forbidden")
-fi
-grep -qE '(^|[;&|/[:space:]])libtool\s' <<< "$CMDS" && issues+=("libtool is forbidden")
-grep -qE '(^|[;&|/[:space:]])ar\s' <<< "$CMDS" || issues+=("$NAME not created with ar")
+makefile_issues
+grep -q -- '-std=c99' <<< "$COMPILES" && issues+=("-std=c99 is forbidden")
 verdict "${issues[@]}"
 
-# A build from scratch (in parallel; sequential if that fails, as some valid
-# Makefiles do not support -j), then make again, which must not relink
-step 📦 Build
-make fclean > /dev/null 2>&1
-if ! { make -j"$JOBS" > /dev/null 2>&1 && [[ -f $NAME ]]; } \
-    && ! { make fclean > /dev/null 2>&1; make > "$TMP/make.log" 2>&1 && [[ -f $NAME ]]; }; then
-    fail; tail -n 15 "$TMP/make.log" | quote
-    [[ -f $NAME ]] || say "make did not create $NAME at the root"
-    exit 1
-fi
-STAMP=$(stat -c %y "$NAME")
-make > /dev/null 2>&1
-if [[ $(stat -c %y "$NAME") == "$STAMP" ]]; then ok; else fail; say "relinks: a second 'make' rebuilds $NAME"; fi
-
+build Build
 check_clean_rules
 
 # Every object of the archive, wherever it was built and whatever functions it
