@@ -3,9 +3,9 @@
 
 /*
  * Part 1 and 2. Wherever the libc has the function, ft_ is compared with it
- * over a sweep of inputs; strlcpy, strlcat and strnstr, missing from glibc,
- * with a reference written after the BSD man pages. Buffers are compared
- * whole, so a byte written past the end is caught.
+ * over a sweep of inputs; strlcpy, strlcat and strnstr, with what snprintf and
+ * memmem give. Buffers are compared whole, so a byte written past the end is
+ * caught.
  */
 
 /* ************************************************************************** */

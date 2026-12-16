@@ -15,7 +15,7 @@
 
 <p align="center"><sub>Parallel fork-per-test runner in C and Bash · fault injection through <code>--wrap</code> · one engine shared by four testers</sub></p>
 
-A tester for 42's **libft** (subject v19.3, where the linked lists are mandatory). Every function swept against the libc (or a BSD reference where glibc has none), allocation sizes checked, each `malloc` failing in turn, AddressSanitizer and Valgrind, plus every check the subject asks for, in about 3 seconds.
+A tester for 42's **libft** (subject v19.3, where the linked lists are mandatory). Every function swept against the libc, allocation sizes checked, each `malloc` failing in turn, AddressSanitizer and Valgrind, plus every check the subject asks for, in about 3 seconds.
 
 One of four testers, with [printf-fairy](https://github.com/sys-harmony/printf-fairy), [gnl-fairy](https://github.com/sys-harmony/gnl-fairy) and [codexion-fairy](https://github.com/sys-harmony/codexion-fairy): same display, same verdicts, same engine.
 
@@ -129,7 +129,7 @@ Other warnings:
 | 🔍 Symbols | in every object of `libft.a`: the external functions each function may call (`malloc`, `free`, `write`, as the subject lists them), no global variable, no non-static helper, every function of the subject |
 | 🧪 Tests | below |
 
-**Part 1, against the libc:** `ft_is*`, `ft_toupper`, `ft_tolower` for every value from `EOF` to 255 (a class function must return 1); `ft_memset`, `ft_bzero`, `ft_memcpy` at 8 offsets and 0 to 40 bytes; `ft_memmove` for every overlap both ways; `ft_memchr`, `ft_strchr`, `ft_strrchr` for every `c` from -300 to 600; `ft_memcmp`, `ft_strncmp` on unsigned chars, past `'\0'`, up to `SIZE_MAX`; `ft_atoi` on spaces, signs, junk, `INT_MIN`, `INT_MAX`. `ft_strlcpy`, `ft_strlcat` and `ft_strnstr`, missing from glibc, against a reference written after the BSD man pages, for every size. Buffers are compared whole, so a byte written past the end fails.
+**Part 1, against the libc:** `ft_is*`, `ft_toupper`, `ft_tolower` for every value from `EOF` to 255 (a class function must return 1); `ft_memset`, `ft_bzero`, `ft_memcpy` at 8 offsets and 0 to 40 bytes; `ft_memmove` for every overlap both ways; `ft_memchr`, `ft_strchr`, `ft_strrchr` for every `c` from -300 to 600; `ft_memcmp`, `ft_strncmp` on unsigned chars, past `'\0'`, up to `SIZE_MAX`; `ft_atoi` on spaces, signs, junk, `INT_MIN`, `INT_MAX`. `ft_strlcpy`, `ft_strlcat` and `ft_strnstr`, missing from glibc or too recent there, against what `snprintf` and `memmem` give, for every size. Buffers are compared whole, so a byte written past the end fails.
 
 **Allocations:** `ft_calloc` zeroed, big enough, `NULL` on overflow, a pointer `free()` takes for 0; every returned string is checked against the size actually `malloc`'d, which catches the missing `+ 1`.
 
