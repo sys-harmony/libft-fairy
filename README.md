@@ -148,7 +148,7 @@ Other warnings:
 
 ## ✅ Self-test
 
-The tester is tested too. `selftest/project/` holds a reference project that must pass without a warning, `selftest/bugs/` one patch per bug the tester must catch, each with the lines it must report. `selftest/selftest.sh` runs the tester on all of them, as cloned in a project; GitHub Actions does it on every push and pull request, on Ubuntu 22.04 with `mawk` as on 42's machines and on the latest Ubuntu with `gawk`, and keeps the traces.
+The tester is tested too. It must pass a reference project without a warning, and catch known bugs, one patch each, with the lines it must report. All are solutions to the subject, so they stay in a private repository. `selftest/selftest.sh` runs the tester on all of them, as cloned in a project; GitHub Actions does it on every push and pull request, on Ubuntu 22.04 with `mawk` as on 42's machines and on the latest Ubuntu with `gawk`, and keeps the traces.
 
 ## 📋 Requirements
 
@@ -168,7 +168,7 @@ libft-fairy/
 ├── basic_tests_lists.c  # Part 3
 ├── leak_tests.c         # Part 1 and 2 under Valgrind
 ├── leak_tests_lists.c   # Part 3 under Valgrind
-└── selftest/            # a reference project, the bugs it must catch
+└── selftest/            # runs the tester on a reference project and known bugs (private)
 ```
 
 Adding a test: write a function of `EXPECT()` checks and add it to its group's table.
