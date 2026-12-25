@@ -4,8 +4,9 @@
  * Run under Valgrind: any leak, invalid access or use of an uninitialised
  * value fails. Every allocating function of Part 1 and 2 runs once normally,
  * then with each of its mallocs failing in turn: what it allocated before
- * must be freed. The lists are in leak_tests_lists.c, so that a function
- * missing in one part does not stop the other from being checked.
+ * must be freed. The strings are malloc'd: Valgrind sees a read past the end
+ * of a block, not of a literal. The lists are in leak_tests_lists.c, so that a
+ * function missing in one part does not stop the other from being checked.
  */
 
 static void	free_split(void *p) {
@@ -23,17 +24,26 @@ static char	upper(unsigned int i, char c) {
 }
 
 int	main(void) {
+	char	*words = strdup("  Hello World  Test 42 ");
+	char	*blank = strdup("    ");
+	char	*empty = strdup("");
+
 	EACH_FAILING(ft_calloc(10, sizeof(int)), free);
-	EACH_FAILING(ft_strdup("Hello World"), free);
-	EACH_FAILING(ft_substr("Hello World", 0, 5), free);
-	EACH_FAILING(ft_substr("Hello", 10, 5), free);
-	EACH_FAILING(ft_strjoin("Hello", " World"), free);
-	EACH_FAILING(ft_strtrim("   Hello World   ", " "), free);
-	EACH_FAILING(ft_strtrim("xxxx", "x"), free);
-	EACH_FAILING(ft_split("  Hello World  Test 42 ", ' '), free_split);
-	EACH_FAILING(ft_split("", ' '), free_split);
+	EACH_FAILING(ft_strdup(words), free);
+	EACH_FAILING(ft_substr(words, 0, 5), free);
+	EACH_FAILING(ft_substr(words, 15, 50), free);
+	EACH_FAILING(ft_substr(words, 100, 5), free);
+	EACH_FAILING(ft_strjoin(words, blank), free);
+	EACH_FAILING(ft_strtrim(words, " "), free);
+	EACH_FAILING(ft_strtrim(blank, " "), free);
+	EACH_FAILING(ft_split(words, ' '), free_split);
+	EACH_FAILING(ft_split(blank, ' '), free_split);
+	EACH_FAILING(ft_split(empty, ' '), free_split);
 	EACH_FAILING(ft_itoa(INT_MIN), free);
 	EACH_FAILING(ft_itoa(0), free);
-	EACH_FAILING(ft_strmapi("abc", upper), free);
+	EACH_FAILING(ft_strmapi(words, upper), free);
+	free(words);
+	free(blank);
+	free(empty);
 	return 0;
 }

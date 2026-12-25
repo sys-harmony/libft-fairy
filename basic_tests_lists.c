@@ -218,9 +218,40 @@ static const t_test	g_iter_tests[] = {
 	{"ft_lstiter, ft_lstmap with f NULL", iter_null_test, UB_SAFE},
 };
 
+/* ************************************************************************** */
+/*                           outside the subject                              */
+/* ************************************************************************** */
+
+/*
+ * NULL is a content like any other: ft_lstnew(NULL) is valid. But f may also
+ * return it when its malloc fails, and ft_lstmap cannot tell: giving up there
+ * is debatable, so it only warns (the group runs lenient).
+ */
+static void	null_content_test(void) {
+	int		x = 1;
+	int		n = 0;
+	t_list	*lst = node(&x);
+	t_list	*map;
+
+	lst->next = node(NULL);
+	lst->next->next = node(&x);
+	map = ft_lstmap(lst, same, nothing);
+	for (t_list *m = map; m; m = m->next)
+		n++;
+	EXPECT(n == 3, "ft_lstmap: f returned NULL for the 2nd of 3 nodes: got %d nodes, expected 3", n);
+	EXPECT(map->content == &x && !map->next->content && map->next->next->content == &x,
+		"ft_lstmap: f returned NULL for the 2nd of 3 nodes: the contents are not those f returned");
+}
+
+static const t_test	g_outside_tests[] = {
+	{"ft_lstmap: f returning NULL, a valid content", null_content_test},
+};
+
 int	main(void) {
 	RUN_GROUP("lists: building", g_build_tests);
 	RUN_GROUP("lists: freeing", g_free_tests);
 	RUN_GROUP("lists: iterating", g_iter_tests);
+	g_lenient = 1;
+	RUN_GROUP("lists: outside the subject (warnings)", g_outside_tests);
 	return fairy_summary();
 }
