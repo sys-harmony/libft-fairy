@@ -64,7 +64,7 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 ── strings ───────────────────────────────────
 [KO] ft_strncmp: unsigned chars, past '\0', SIZE_MAX
      ↳ ft_strncmp("", "\x80", 1): got 128, expected a negative value
-[OK] ft_strlen(NULL)
+[WARN] ft_strlen(NULL)
      ⚠ does not crash where the libc does: undefined behaviour, either is fine
 
 ── new strings ───────────────────────────────
@@ -103,7 +103,7 @@ A failure whose reason repeats an earlier one is not shown again: the first one 
 
 ## ⚖️ Failures and warnings
 
-A **failure** is a bug or a clear subject violation. A **warning** is something debatable: worth a look, maybe a question from your evaluator, never a failure. A working libft passes. Under the green or red verdict, a yellow line says so when there are warnings above, a failed run included.
+A **failure** is a bug or a clear subject violation. A **warning** is something debatable: worth a look, maybe a question from your evaluator, never a failure; a test that only warns shows `[WARN]`, not `[KO]`. A working libft passes. Under the green or red verdict, a yellow line says so when there are warnings above, a failed run included.
 
 `NULL` where a string or a list is expected is undefined behaviour, so these tests never fail. They warn when the function does not do what most expect:
 
