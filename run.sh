@@ -988,6 +988,10 @@ banner LIBFT-FAIRY
 require cc make ar nm tar timeout
 norm_start
 asan_start
+# Signed overflows too, when cc can: undefined, but the result is often right,
+# so the test on them only warns
+UBSAN=-fsanitize=signed-integer-overflow
+job ubsan cc $ASAN_FLAGS $UBSAN "$TMP/probe.c" -o "$TMP/ubsan_probe"
 valgrind_start
 
 # Makefile, libft.h and ft_*.c, all at the root, no unused file, and what make
@@ -1107,6 +1111,8 @@ asan_ready
 valgrind_ready
 step 🔨 "Test build"
 compile_again obj
+await ubsan
+[[ -n $ASAN && $(rc ubsan) -eq 0 ]] && ASAN+=" $UBSAN"
 [[ -n $ASAN ]] && compile_again asan_obj $ASAN
 objects LIB obj
 if [[ -n $ASAN ]]; then objects ASAN_LIB asan_obj; else ASAN_LIB=("${LIB[@]}"); fi

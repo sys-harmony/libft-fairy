@@ -1,5 +1,7 @@
 #define _GNU_SOURCE	// memmem
 #include "libft_fairy.h"
+#include <fcntl.h>
+#include <time.h>
 
 /*
  * Part 1 and 2. Wherever the libc has the function, ft_ is compared with it
@@ -668,6 +670,108 @@ static const t_test	g_fd_tests[] = {
 	{"ft_putstr_fd, ft_putendl_fd with NULL", put_null_test, UB_SAFE},
 };
 
+/* ************************************************************************** */
+/*                           outside the subject                              */
+/* ************************************************************************** */
+
+/*
+ * Bugs the results do not show, and the subject does not mention: whatever
+ * goes wrong only warns (the group runs lenient, last).
+ */
+
+/* strncmp takes arrays without a '\0': n bytes, not one more. */
+static void	strncmp_array_test(void) {
+	char	*a = memcpy(xmalloc(3), "abc", 3);
+	char	*b = memcpy(xmalloc(3), "abc", 3);
+
+	EXPECT(!ft_strncmp(a, b, 3), "ft_strncmp on two arrays \"abc\" without '\\0', 3: expected 0");
+}
+
+/*
+ * The sanitizer writes "f.c:12:3: runtime error: signed integer overflow: ..."
+ * on stderr and goes on: that line becomes the warning.
+ */
+static void	warn_overflow(const char *call) {
+	char	line[256];
+	ssize_t	n = pread(STDERR_FILENO, line, sizeof(line) - 1, 0);
+
+	if (n <= 0)
+		return ;
+	line[n] = '\0';
+	line[strcspn(line, "\n")] = '\0';
+	if (ftruncate(STDERR_FILENO, 0) < 0 || lseek(STDERR_FILENO, 0, SEEK_SET) < 0)
+		die("libft-fairy: stderr");
+	fail("%s: %s", call, line);
+}
+
+#define NO_OVERFLOW(call) do { call; warn_overflow(#call); } while (0)
+
+static void	overflow_test(void) {
+	int	fd = open("/dev/null", O_WRONLY);
+
+	NO_OVERFLOW(ft_atoi("-2147483648"));
+	NO_OVERFLOW(ft_atoi("2147483647"));
+	NO_OVERFLOW(ft_itoa(INT_MIN));
+	NO_OVERFLOW(ft_putnbr_fd(INT_MIN, fd));
+}
+
+/*
+ * CPU time, whatever else runs. One pass over LONG_LEN characters takes under
+ * a millisecond, ASan included; a strlen for each of them, 80 or more.
+ */
+#define LONG_LEN 10000
+#define LONG_CALL(name, call) \
+	do { \
+		clock_t	t_ = clock(); \
+		call; \
+		t_ = clock() - t_; \
+		if (t_ > CLOCKS_PER_SEC / 50) \
+			warning(name ": %.2f s for 10,000 characters, so %.0f s for 100,000: is ft_strlen called for each one?", \
+				(double)t_ / CLOCKS_PER_SEC, 100.0 * t_ / CLOCKS_PER_SEC); \
+	} while (0)
+
+static char	same_char(unsigned int i, char c) {
+	(void)i;
+	return c;
+}
+
+static void	no_change(unsigned int i, char *c) {
+	(void)i;
+	(void)c;
+}
+
+static void	long_test(void) {
+	char	*s = memset(xmalloc(LONG_LEN + 1), ' ', LONG_LEN);
+	char	*dst = xmalloc(LONG_LEN + 1);
+	int		fd = open("/dev/null", O_WRONLY);
+
+	s[LONG_LEN] = '\0';
+	s[LONG_LEN / 2] = 'a';
+	LONG_CALL("ft_strtrim", ft_strtrim(s, " "));
+	memset(s, 'a', LONG_LEN);
+	s[LONG_LEN / 2] = ' ';
+	LONG_CALL("ft_split", ft_split(s, ' '));
+	LONG_CALL("ft_strnstr", ft_strnstr(s, "z", LONG_LEN));
+	LONG_CALL("ft_strchr", ft_strchr(s, 'z'));
+	LONG_CALL("ft_strrchr", ft_strrchr(s, 'z'));
+	LONG_CALL("ft_strlcpy", ft_strlcpy(dst, s, LONG_LEN + 1));
+	dst[0] = '\0';
+	LONG_CALL("ft_strlcat", ft_strlcat(dst, s, LONG_LEN + 1));
+	LONG_CALL("ft_strdup", ft_strdup(s));
+	LONG_CALL("ft_substr", ft_substr(s, 1, LONG_LEN));
+	LONG_CALL("ft_strjoin", ft_strjoin(s, s));
+	LONG_CALL("ft_strmapi", ft_strmapi(s, same_char));
+	LONG_CALL("ft_striteri", ft_striteri(s, no_change));
+	LONG_CALL("ft_putstr_fd", ft_putstr_fd(s, fd));
+	LONG_CALL("ft_putendl_fd", ft_putendl_fd(s, fd));
+}
+
+static const t_test	g_outside_tests[] = {
+	{"ft_strncmp: arrays without '\\0', n bytes read", strncmp_array_test},
+	{"ft_atoi, ft_itoa, ft_putnbr_fd: no signed overflow", overflow_test},
+	{"10,000 characters: no ft_strlen for each one", long_test},
+};
+
 int	main(void) {
 	RUN_GROUP("characters", g_char_tests);
 	RUN_GROUP("memory", g_memory_tests);
@@ -675,5 +779,7 @@ int	main(void) {
 	RUN_GROUP("allocations", g_alloc_tests);
 	RUN_GROUP("new strings", g_new_string_tests);
 	RUN_GROUP("file descriptors", g_fd_tests);
+	g_lenient = 1;
+	RUN_GROUP("outside the subject (warnings)", g_outside_tests);
 	return fairy_summary();
 }

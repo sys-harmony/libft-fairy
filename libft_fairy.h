@@ -54,6 +54,7 @@ typedef struct s_test
 extern int	g_malloc_wrap_enabled;
 extern int	g_malloc_count;
 extern int	g_malloc_fail_at;
+extern int	g_lenient;
 
 // =============================
 // 🪄 Macro(s)

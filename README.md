@@ -90,7 +90,7 @@ The exit status is `0` when everything passed (warnings included), `1` otherwise
 ║            OH NO... YOU FAILED!            ║
 ╚════════════════════════════════════════════╝
 
-✘ Tests · 2/67 tests and 1/3 Valgrind runs failed · 3.12s
+✘ Tests · 2/71 tests and 1/3 Valgrind runs failed · 3.12s
 ```
 
 Only what did not pass is listed, each time with its reason: the call, what it gave and what was expected, a crash signal or a timeout. Tests are built with `-g`: what follows points to your file and line.
@@ -115,6 +115,7 @@ An empty list, though, is a valid list: `ft_lstsize(NULL)`, `ft_lstiter(NULL, f)
 Other warnings:
 
 - `ft_lstmap` leaking the content `f` made when a node's `malloc` fails (most evaluations skip it)
+- bugs that the results do not show and the subject does not mention: `ft_strncmp` reading past its `n` bytes, a signed overflow on `INT_MIN` or `INT_MAX`, a string function that calls `ft_strlen` for each character, `ft_lstmap` giving up when `f` returns `NULL`
 - a public `ft_` function that is not in the subject: `static`, if it is a helper
 - a README that does not look like the subject's description, project files git does not track, or deleted but still committed
 - outside git, a `.c` with an active `main()` that the build does not use (a local test): left out of the checks, and named; a `main()` in a comment does not count, one left in a built source stays graded
@@ -142,13 +143,15 @@ Other warnings:
 
 **Part 3:** every list function on empty, single and longer lists, `del` and `f` calls counted and ordered, the source of `ft_lstmap` untouched.
 
+**Outside the subject (warnings):** `ft_strncmp` on arrays without a `'\0'`; `ft_atoi`, `ft_itoa` and `ft_putnbr_fd` on `INT_MIN` and `INT_MAX` with the compiler's signed overflow check; every string function on 10,000 characters, in CPU time, where one `ft_strlen` per character costs 100 times a single pass; `ft_lstmap` with an `f` that returns `NULL`, a content like any other.
+
 **`malloc` failing:** each allocating function runs with its 1st, then 2nd... `malloc` failing, until every allocation site has failed once: it must return `NULL` and, under Valgrind, leak nothing.
 
 ## 🔍 How it works
 
 - Every test runs in its own process with a timeout: a crash or an infinite loop fails that test only, and the remaining timeouts shrink to 1 second. A test on undefined behaviour catches the crash itself.
 - `-Wl,--wrap=malloc` routes every `malloc` of the library through the tester, which records the sizes and can make the n-th one fail.
-- The sources `make` compiles are built again twice, in parallel: with AddressSanitizer for the functional tests, with `-g` alone for the leak tests under Valgrind. ASan, compiled in, is fast enough for every test and catches overflows even without a crash, on the stack too; Valgrind, 20 to 50 times slower, catches leaks and uninitialised values. The test binaries run in parallel too, norminette from the start. The clean rules are tried in a copy of the project, beside the other steps. A test file that does not link names the functions it misses, and the others still run.
+- The sources `make` compiles are built again twice, in parallel: with AddressSanitizer (and the signed overflow check, where `cc` has it) for the functional tests, with `-g` alone for the leak tests under Valgrind. ASan, compiled in, is fast enough for every test and catches overflows even without a crash, on the stack too; Valgrind, 20 to 50 times slower, catches leaks and uninitialised values. The test binaries run in parallel too, norminette from the start. The clean rules are tried in a copy of the project, beside the other steps. A test file that does not link names the functions it misses, and the others still run.
 - The test binaries print every test and tag the lines only `-v` shows: one run gives the terminal its view, and the trace of `--log` the full one.
 
 ## ✅ Self-test
