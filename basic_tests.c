@@ -768,7 +768,7 @@ static void	long_test(void) {
 
 static const t_test	g_outside_tests[] = {
 	{"ft_strncmp: arrays without '\\0', n bytes read", strncmp_array_test},
-	{"ft_atoi, ft_itoa, ft_putnbr_fd: no signed overflow", overflow_test},
+	{"ft_atoi, ft_itoa, ft_putnbr_fd: INT_MIN, INT_MAX without overflow", overflow_test},
 	{"10,000 characters: no ft_strlen for each one", long_test},
 };
 
