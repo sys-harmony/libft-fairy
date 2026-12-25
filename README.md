@@ -130,7 +130,7 @@ Other warnings:
 | 📋 Prototypes | the compiler checks `libft.h` against the 43 prototypes of the subject; no `restrict` |
 | 🔧 Makefile | `$(NAME)`, `all`, `clean`, `fclean`, `re`; `cc -Wall -Wextra -Werror` on every compilation `make -n` shows; no `-std=c99`; `ar`, no `libtool`; no wildcard |
 | 📦 Build | a build from scratch, then `make` again must not relink |
-| 🧼 Clean rules | in a copy of the project: `make clean` removes every object (a warning if it removes `libft.a` too), `make re` rebuilds the library, `make fclean` leaves no object and no library |
+| 🧼 Clean rules | in a copy of the project: `make clean` removes every object (a warning if it removes `libft.a` too), `make re` rebuilds the library, `make fclean` leaves no object and no library; when a changed header rebuilds nothing, a line says so, without a warning: the subject does not ask for it |
 | 🔍 Symbols | in every object of `libft.a`: the external functions each function may call (`malloc`, `free`, `write`, as the subject lists them), no global variable, no non-static helper, every function of the subject |
 | 🧪 Tests | below |
 
